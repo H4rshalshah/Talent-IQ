@@ -6,13 +6,20 @@ import { useActiveSessions, useCreateSession } from "../hooks/useSessions";
 import { useUser } from "@clerk/clerk-react";
 import { usePracticeProblems } from "../hooks/usePracticeProblems";
 import { getDifficultyBadgeClass } from "../lib/utils";
+import QueryError from "../components/QueryError";
 
 function HumanInterviewLobbyPage() {
   const navigate = useNavigate();
   const { user } = useUser();
 
   const createSessionMutation = useCreateSession();
-  const { data: activeSessionsData, isLoading: loadingActiveSessions } = useActiveSessions();
+  const {
+    data: activeSessionsData,
+    isLoading: loadingActiveSessions,
+    isError: activeSessionsError,
+    error: activeSessionsErr,
+    refetch: refetchActiveSessions,
+  } = useActiveSessions();
 
   const [problem, setProblem] = useState("");
   const [problemSlug, setProblemSlug] = useState("");
@@ -172,9 +179,21 @@ function HumanInterviewLobbyPage() {
               </div>
 
               {loadingActiveSessions ? (
-                <div className="flex items-center justify-center py-16">
-                  <LoaderIcon className="size-8 animate-spin text-primary" />
+                <div className="space-y-3">
+                  {[0, 1].map((i) => (
+                    <div key={i} className="card bg-base-200 border-2 border-base-300 p-4 space-y-2">
+                      <div className="skeleton h-4 w-1/2" />
+                      <div className="skeleton h-3 w-2/3" />
+                    </div>
+                  ))}
                 </div>
+              ) : activeSessionsError ? (
+                <QueryError
+                  error={activeSessionsErr}
+                  onRetry={refetchActiveSessions}
+                  compact
+                  title="Could not load active sessions"
+                />
               ) : activeSessions.length > 0 ? (
                 <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                   {activeSessions.map((session) => {

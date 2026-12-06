@@ -26,6 +26,10 @@ const performanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// The dashboard reads every report for one candidate newest-first. Without this
+// compound index Mongo loads the matching docs and sorts them in memory.
+performanceSchema.index({ candidate: 1, createdAt: -1 });
+
 const Performance = mongoose.model("Performance", performanceSchema);
 
 export default Performance;

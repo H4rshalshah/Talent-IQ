@@ -14,9 +14,17 @@ import { useReveal } from "../lib/animations/useReveal";
 
 function DashboardPage() {
   const { user } = useUser();
-  const { data: dashboardData, isLoading: loadingDashboard } = useDashboardData();
-  const { data: activeSessionsData, isLoading: loadingActiveSessions } = useActiveSessions();
-  const { data: recentSessionsData, isLoading: loadingRecentSessions } = useMyRecentSessions();
+
+  // These three queries run in parallel (independent query keys), so the page
+  // waits for the slowest one, not their sum. Each exposes its own error and
+  // refetch so a single failed endpoint cannot blank the whole dashboard.
+  const dashboardQuery = useDashboardData();
+  const activeSessionsQuery = useActiveSessions();
+  const recentSessionsQuery = useMyRecentSessions();
+
+  const dashboardData = dashboardQuery.data;
+  const activeSessionsData = activeSessionsQuery.data;
+  const recentSessionsData = recentSessionsQuery.data;
 
   const revealRef = useReveal();
 
@@ -58,13 +66,22 @@ function DashboardPage() {
           {/* GRID */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="reveal">
-              <ReadinessCard data={dashboardData?.data} isLoading={loadingDashboard} />
+              <ReadinessCard
+                data={dashboardData?.data}
+                isLoading={dashboardQuery.isLoading}
+                isError={dashboardQuery.isError}
+                error={dashboardQuery.error}
+                onRetry={dashboardQuery.refetch}
+              />
             </div>
 
             <div className="lg:col-span-2 reveal">
               <ActiveSessions
                 sessions={activeSessions}
-                isLoading={loadingActiveSessions}
+                isLoading={activeSessionsQuery.isLoading}
+                isError={activeSessionsQuery.isError}
+                error={activeSessionsQuery.error}
+                onRetry={activeSessionsQuery.refetch}
                 isUserInSession={isUserInSession}
               />
             </div>
@@ -75,11 +92,18 @@ function DashboardPage() {
             <StatsCards
               activeSessionsCount={activeSessions.length}
               recentSessionsCount={recentSessions.length}
+              isLoading={activeSessionsQuery.isLoading || recentSessionsQuery.isLoading}
             />
           </div>
 
           <div className="reveal">
-            <RecentSessions sessions={recentSessions} isLoading={loadingRecentSessions} />
+            <RecentSessions
+              sessions={recentSessions}
+              isLoading={recentSessionsQuery.isLoading}
+              isError={recentSessionsQuery.isError}
+              error={recentSessionsQuery.error}
+              onRetry={recentSessionsQuery.refetch}
+            />
           </div>
         </div>
       </div>

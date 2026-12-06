@@ -410,10 +410,22 @@ export async function getDashboardData(req, res) {
   try {
     const userId = req.user._id;
 
+    // Four independent reads — run them together, never as a waterfall, and
+    // fetch only the fields the dashboard renders. `.lean()` skips hydrating
+    // full mongoose documents for data that is only read once.
     const [latestInterview, performanceDocs, latestRoadmap, submissionCount] = await Promise.all([
-      Interview.findOne({ candidate: userId, status: "completed" }).sort({ completedAt: -1 }),
-      Performance.find({ candidate: userId }).sort({ createdAt: -1 }),
-      CareerRoadmap.findOne({ candidate: userId }).sort({ generatedAt: -1 }),
+      Interview.findOne({ candidate: userId, status: "completed" })
+        .sort({ completedAt: -1 })
+        .select("role type score completedAt strongAreas weakAreas")
+        .lean(),
+      Performance.find({ candidate: userId })
+        .sort({ createdAt: -1 })
+        .select("overallScore interviewId strengths weaknesses")
+        .lean(),
+      CareerRoadmap.findOne({ candidate: userId })
+        .sort({ generatedAt: -1 })
+        .select("readiness strongSkills skillGaps")
+        .lean(),
       CodeSubmission.countDocuments({ candidate: userId }),
     ]);
 

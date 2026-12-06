@@ -16,7 +16,7 @@ import { roleLabel } from "../data/interviewConfig";
 import { format } from "date-fns";
 
 function PerformancePage() {
-  const { data, isLoading, isError, error } = usePerformance();
+  const { data, isLoading, isError, error, refetch } = usePerformance();
   const revealRef = useReveal();
 
   const perf = data?.data;
@@ -66,7 +66,16 @@ function PerformancePage() {
           <div className="reveal card bg-base-100 shadow-xl text-center py-16">
             <TriangleAlertIcon className="size-12 mx-auto text-warning mb-3" />
             <p className="font-semibold mb-2">Couldn't load performance data</p>
-            <p className="text-sm text-base-content/60">{error?.response?.data?.message || "Please try again"}</p>
+            <p className="text-sm text-base-content/60">
+              {error?.friendlyMessage || error?.response?.data?.message || "Please try again"}
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="btn btn-sm btn-primary mt-4"
+            >
+              Try again
+            </button>
           </div>
         ) : perf?.interviewCount === 0 ? (
           <div className="reveal card bg-base-100 shadow-xl text-center py-20">

@@ -5,12 +5,28 @@ import {
   SparklesIcon,
   UsersIcon,
   ZapIcon,
-  LoaderIcon,
 } from "lucide-react";
 import { Link } from "react-router";
 import { getDifficultyBadgeClass } from "../lib/utils";
+import QueryError from "./QueryError";
 
-function ActiveSessions({ sessions, isLoading, isUserInSession }) {
+/** Two card-shaped placeholders — cheaper and calmer than a centered spinner. */
+function SessionSkeleton() {
+  return (
+    <div className="card bg-base-200 border-2 border-base-300">
+      <div className="flex items-center gap-4 p-5">
+        <div className="skeleton size-14 rounded-2xl shrink-0" />
+        <div className="flex-1 space-y-2">
+          <div className="skeleton h-4 w-2/3" />
+          <div className="skeleton h-3 w-1/3" />
+        </div>
+        <div className="skeleton h-8 w-20 rounded-lg shrink-0" />
+      </div>
+    </div>
+  );
+}
+
+function ActiveSessions({ sessions, isLoading, isError, error, onRetry, isUserInSession }) {
   return (
     <div className="lg:col-span-2 card bg-base-100 border-2 border-primary/20 hover:border-primary/30 h-full">
       <div className="card-body">
@@ -25,18 +41,23 @@ function ActiveSessions({ sessions, isLoading, isUserInSession }) {
           </div>
 
           {/* status as green text + dot — no box needed for secondary info */}
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-success" />
-            <span className="text-sm font-medium text-success">{sessions.length} active</span>
-          </div>
+          {!isError && !isLoading && (
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-success" />
+              <span className="text-sm font-medium text-success">{sessions.length} active</span>
+            </div>
+          )}
         </div>
 
         {/* SESSIONS LIST */}
         <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
           {isLoading ? (
-            <div className="flex items-center justify-center py-20">
-              <LoaderIcon className="size-10 animate-spin text-primary" />
+            <div className="space-y-3">
+              <SessionSkeleton />
+              <SessionSkeleton />
             </div>
+          ) : isError ? (
+            <QueryError error={error} onRetry={onRetry} title="Could not load live sessions" />
           ) : sessions.length > 0 ? (
             sessions.map((session) => (
               <div

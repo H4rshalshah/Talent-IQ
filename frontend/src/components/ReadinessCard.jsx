@@ -10,8 +10,9 @@ import {
 } from "lucide-react";
 import { useCountUp } from "../lib/animations/useReveal";
 import { roleLabel } from "../data/interviewConfig";
+import QueryError from "./QueryError";
 
-function ReadinessCard({ data, isLoading }) {
+function ReadinessCard({ data, isLoading, isError, error, onRetry }) {
   const readinessRef = useCountUp(data?.readiness ?? 0, { duration: 1.2 });
 
   if (isLoading) {
@@ -21,6 +22,26 @@ function ReadinessCard({ data, isLoading }) {
           <div className="skeleton h-8 w-48"></div>
           <div className="skeleton h-24 w-full"></div>
           <div className="skeleton h-20 w-full"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="card bg-base-100 border-2 border-primary/20">
+        <div className="card-body">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="icon-tint size-12">
+              <AwardIcon className="size-6" />
+            </div>
+            <h2 className="text-xl font-black">Interview Readiness</h2>
+          </div>
+          <QueryError
+            error={error}
+            onRetry={onRetry}
+            title="Could not load your readiness score"
+          />
         </div>
       </div>
     );

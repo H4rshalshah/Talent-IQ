@@ -7,7 +7,11 @@ export const codeApi = {
    * the backend — the browser never talks to an execution provider directly.
    */
   execute: async ({ language, code }) => {
-    const response = await axiosInstance.post("/code/execute", { language, code });
+    const response = await axiosInstance.post(
+      "/code/execute",
+      { language, code },
+      { longRunning: true }
+    );
     return response.data;
   },
 };

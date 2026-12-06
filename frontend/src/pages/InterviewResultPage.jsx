@@ -16,6 +16,7 @@ import { useState } from "react";
 import Navbar from "../components/Navbar";
 import Markdown from "../components/Markdown";
 import { useInterviewById } from "../hooks/useInterviews";
+import QueryError from "../components/QueryError";
 import { useCountUp, useReveal } from "../lib/animations/useReveal";
 import { roleLabel, topicLabel } from "../data/interviewConfig";
 
@@ -105,15 +106,34 @@ function QuestionReview({ question, index }) {
 
 function InterviewResultPage() {
   const { id } = useParams();
-  const { data, isLoading } = useInterviewById(id);
+  const { data, isLoading, isError, error, refetch } = useInterviewById(id);
   const revealRef = useReveal();
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-base-200">
         <Navbar />
-        <div className="flex items-center justify-center py-32">
-          <LoaderIcon className="size-10 animate-spin text-primary" />
+        <div className="max-w-4xl mx-auto px-4 py-12 space-y-4">
+          <div className="skeleton h-10 w-72" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="skeleton h-28 w-full rounded-2xl" />
+            <div className="skeleton h-28 w-full rounded-2xl" />
+            <div className="skeleton h-28 w-full rounded-2xl" />
+          </div>
+          <div className="skeleton h-48 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  // A failed request used to fall through to the "not found" screen, which
+  // hides the real cause. Report the error and offer a retry instead.
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-base-200">
+        <Navbar />
+        <div className="max-w-3xl mx-auto px-4 py-16">
+          <QueryError error={error} onRetry={refetch} title="Could not load this result" />
         </div>
       </div>
     );

@@ -1,8 +1,27 @@
-import { Code2, Clock, Users, Trophy, Loader } from "lucide-react";
+import { Code2, Clock, Users, Trophy } from "lucide-react";
 import { getDifficultyBadgeClass } from "../lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import QueryError from "./QueryError";
 
-function RecentSessions({ sessions, isLoading }) {
+function SessionSkeleton() {
+  return (
+    <div className="card bg-base-200 border-base-300">
+      <div className="card-body p-5 gap-3">
+        <div className="flex items-start gap-3">
+          <div className="skeleton size-12 rounded-2xl shrink-0" />
+          <div className="flex-1 space-y-2">
+            <div className="skeleton h-4 w-3/4" />
+            <div className="skeleton h-3 w-16" />
+          </div>
+        </div>
+        <div className="skeleton h-3 w-1/2" />
+        <div className="skeleton h-3 w-1/3" />
+      </div>
+    </div>
+  );
+}
+
+function RecentSessions({ sessions, isLoading, isError, error, onRetry }) {
   return (
     <div className="card bg-base-100 border-2 border-accent/20 hover:border-accent/30 mt-8">
       <div className="card-body">
@@ -15,8 +34,14 @@ function RecentSessions({ sessions, isLoading }) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {isLoading ? (
-            <div className="col-span-full flex items-center justify-center py-20">
-              <Loader className="w-10 h-10 animate-spin text-primary" />
+            <>
+              <SessionSkeleton />
+              <SessionSkeleton />
+              <SessionSkeleton />
+            </>
+          ) : isError ? (
+            <div className="col-span-full">
+              <QueryError error={error} onRetry={onRetry} title="Could not load your sessions" />
             </div>
           ) : sessions.length > 0 ? (
             sessions.map((session) => (

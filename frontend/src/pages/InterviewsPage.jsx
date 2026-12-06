@@ -4,7 +4,6 @@ import {
   BotIcon,
   CalendarIcon,
   ClockIcon,
-  LoaderIcon,
   MessagesSquareIcon,
   TrophyIcon,
   UsersIcon,
@@ -12,6 +11,7 @@ import {
 import Navbar from "../components/Navbar";
 import InterviewTypeSelector from "../components/InterviewTypeSelector";
 import { useListInterviews } from "../hooks/useInterviews";
+import QueryError from "../components/QueryError";
 import { useReveal } from "../lib/animations/useReveal";
 import { formatDistanceToNow } from "date-fns";
 import { roleLabel } from "../data/interviewConfig";
@@ -28,7 +28,7 @@ const statusBadge = (status) => {
 };
 
 function InterviewsPage() {
-  const { data, isLoading } = useListInterviews();
+  const { data, isLoading, isError, error, refetch } = useListInterviews();
   const revealRef = useReveal();
 
   const interviews = data?.data?.interviews || [];
@@ -66,8 +66,31 @@ function InterviewsPage() {
           </div>
 
           {isLoading ? (
-            <div className="flex items-center justify-center py-20">
-              <LoaderIcon className="size-10 animate-spin text-primary" />
+            <div className="card bg-base-100 shadow-lg">
+              <div className="card-body p-0">
+                <div className="divide-y divide-base-200">
+                  {[0, 1, 2].map((i) => (
+                    <div key={i} className="flex items-center gap-4 p-5">
+                      <div className="skeleton size-11 rounded-2xl shrink-0" />
+                      <div className="flex-1 space-y-2">
+                        <div className="skeleton h-4 w-1/3" />
+                        <div className="skeleton h-3 w-1/2" />
+                      </div>
+                      <div className="skeleton h-8 w-24 rounded-lg shrink-0" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : isError ? (
+            <div className="card bg-base-100 shadow-lg">
+              <div className="card-body">
+                <QueryError
+                  error={error}
+                  onRetry={refetch}
+                  title="Could not load your interview history"
+                />
+              </div>
             </div>
           ) : interviews.length > 0 ? (
             <div className="card bg-base-100 shadow-lg">

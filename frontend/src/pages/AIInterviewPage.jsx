@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import Markdown from "../components/Markdown";
+import QueryError from "../components/QueryError";
 import {
   useAbortInterview,
   useCompleteAiInterview,
@@ -70,7 +71,7 @@ function AIInterviewPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useInterviewById(id);
+  const { data, isLoading, isError, error, refetch } = useInterviewById(id);
   const getQuestionMutation = useGetAiQuestion();
   const submitAnswerMutation = useSubmitAiAnswer();
   const completeMutation = useCompleteAiInterview();
@@ -234,8 +235,23 @@ function AIInterviewPage() {
     return (
       <div className="min-h-screen bg-base-200">
         <Navbar />
-        <div className="flex items-center justify-center py-32">
-          <LoaderIcon className="size-10 animate-spin text-primary" />
+        <div className="max-w-4xl mx-auto px-4 py-12 space-y-4">
+          <div className="skeleton h-9 w-64" />
+          <div className="skeleton h-32 w-full rounded-2xl" />
+          <div className="skeleton h-24 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  // Say what failed instead of claiming the interview is unavailable — a
+  // timeout and a deleted interview need different user actions.
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-base-200">
+        <Navbar />
+        <div className="max-w-3xl mx-auto px-4 py-16">
+          <QueryError error={error} onRetry={refetch} title="Could not load this interview" />
         </div>
       </div>
     );

@@ -11,12 +11,17 @@ export const problemApi = {
   },
   /** Run against visible sample tests only — does not affect solved status. */
   runProblem: async (slug, data) => {
-    const response = await axiosInstance.post(`/problems/${slug}/run`, data);
+    // Sandbox execution + judge polling can exceed the fast read budget.
+    const response = await axiosInstance.post(`/problems/${slug}/run`, data, {
+      longRunning: true,
+    });
     return response.data;
   },
   /** Judge against hidden tests and record solved/attempted status. */
   submitProblem: async (slug, data) => {
-    const response = await axiosInstance.post(`/problems/${slug}/submit`, data);
+    const response = await axiosInstance.post(`/problems/${slug}/submit`, data, {
+      longRunning: true,
+    });
     return response.data;
   },
   toggleBookmark: async (slug) => {

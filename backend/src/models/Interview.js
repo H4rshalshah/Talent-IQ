@@ -78,6 +78,8 @@ const interviewSchema = new mongoose.Schema(
 );
 
 interviewSchema.index({ candidate: 1, createdAt: -1 });
+// Dashboard lookup: the latest *completed* interview for a candidate.
+interviewSchema.index({ candidate: 1, status: 1, completedAt: -1 });
 
 const Interview = mongoose.model("Interview", interviewSchema);
 

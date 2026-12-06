@@ -1,6 +1,10 @@
 import { TrophyIcon, UsersIcon } from "lucide-react";
 
-function StatsCards({ activeSessionsCount, recentSessionsCount }) {
+function StatsCards({ activeSessionsCount, recentSessionsCount, isLoading = false }) {
+  // A zero that is really "still loading" reads as wrong data. Show a bar
+  // until the counts are known.
+  const count = (value) =>
+    isLoading ? <span className="skeleton inline-block h-9 w-12 align-middle" /> : value;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6 h-full">
       {/* Active Count */}
@@ -12,7 +16,7 @@ function StatsCards({ activeSessionsCount, recentSessionsCount }) {
             </div>
             <div className="badge badge-primary">Live</div>
           </div>
-          <div className="text-4xl font-black mb-1">{activeSessionsCount}</div>
+          <div className="text-4xl font-black mb-1">{count(activeSessionsCount)}</div>
           <div className="text-sm opacity-60">Active Sessions</div>
         </div>
       </div>
@@ -25,7 +29,7 @@ function StatsCards({ activeSessionsCount, recentSessionsCount }) {
               <TrophyIcon className="w-7 h-7 text-secondary" />
             </div>
           </div>
-          <div className="text-4xl font-black mb-1">{recentSessionsCount}</div>
+          <div className="text-4xl font-black mb-1">{count(recentSessionsCount)}</div>
           <div className="text-sm opacity-60">Total Sessions</div>
         </div>
       </div>

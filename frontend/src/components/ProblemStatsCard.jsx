@@ -1,9 +1,10 @@
 import { Link } from "react-router";
-import { BookmarkIcon, CheckCircle2Icon, Code2Icon, LoaderIcon } from "lucide-react";
+import { BookmarkIcon, CheckCircle2Icon, Code2Icon } from "lucide-react";
 import { useProblemProgress } from "../hooks/usePracticeProblems";
+import QueryError from "./QueryError";
 
 function ProblemStatsCard() {
-  const { data, isLoading } = useProblemProgress();
+  const { data, isLoading, isError, error, refetch } = useProblemProgress();
   const progress = data?.data;
 
   return (
@@ -21,6 +22,8 @@ function ProblemStatsCard() {
             <div className="skeleton h-6 w-full"></div>
             <div className="skeleton h-6 w-2/3"></div>
           </div>
+        ) : isError ? (
+          <QueryError error={error} onRetry={refetch} compact />
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">

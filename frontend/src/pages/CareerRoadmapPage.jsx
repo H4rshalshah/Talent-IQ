@@ -14,9 +14,10 @@ import Navbar from "../components/Navbar";
 import { useCareerRoadmap, useGenerateCareerRoadmap } from "../hooks/useCareerRoadmap";
 import { useCountUp, useReveal } from "../lib/animations/useReveal";
 import { ROLES, roleLabel } from "../data/interviewConfig";
+import QueryError from "../components/QueryError";
 
 function CareerRoadmapPage() {
-  const { data, isLoading } = useCareerRoadmap();
+  const { data, isLoading, isError, error, refetch } = useCareerRoadmap();
   const generateMutation = useGenerateCareerRoadmap();
   const revealRef = useReveal();
 
@@ -33,8 +34,28 @@ function CareerRoadmapPage() {
     return (
       <div className="min-h-screen bg-base-200">
         <Navbar />
-        <div className="flex items-center justify-center py-32">
-          <LoaderIcon className="size-10 animate-spin text-primary" />
+        <div className="max-w-5xl mx-auto px-4 py-12 space-y-4">
+          <div className="skeleton h-10 w-64" />
+          <div className="skeleton h-40 w-full rounded-2xl" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="skeleton h-32 w-full rounded-2xl" />
+            <div className="skeleton h-32 w-full rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-base-200">
+        <Navbar />
+        <div className="max-w-5xl mx-auto px-4 py-12">
+          <QueryError
+            error={error}
+            onRetry={refetch}
+            title="Could not load your career roadmap"
+          />
         </div>
       </div>
     );
