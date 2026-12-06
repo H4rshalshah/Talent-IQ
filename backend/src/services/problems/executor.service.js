@@ -18,12 +18,12 @@ const WANDBOX_URL = "https://wandbox.org/api/compile.json";
 // wired up (self-hosted Piston via Docker restores all 13 — see README).
 const WANDBOX_COMPILERS = {
   javascript: "nodejs-20.17.0",
-  python: "cpython-3.13.8",
+  python: "cpython-3.13.18",
   java: "openjdk-jdk-22+36",
   c: "gcc-13.2.0-c",
   cpp: "gcc-13.2.0",
   csharp: "mono-6.12.0.199",
-  go: "go-1.23.2",
+  go: "go-1.23.12",
   rust: "rust-1.82.0",
   php: "php-8.3.12",
   ruby: "ruby-4.0.2",
@@ -74,14 +74,14 @@ export async function executeInSandbox(language, code) {
     if (signal) {
       return { success: false, output, error: `Execution terminated (${signal})` };
     }
-    if (compilerError) {
-      return { success: false, output, error: compilerError.slice(0, 2000) };
-    }
-    if (programError) {
-      return { success: false, output, error: programError.slice(0, 2000) };
-    }
-    if (data.status !== "0" && !output) {
-      return { success: false, output, error: "Execution failed" };
+
+    // Wandbox reports the run's exit status. Compilers put WARNINGS in
+    // compiler_error even on a successful build (Rust especially), so a
+    // non-empty stderr-style field is not a failure by itself — trust the
+    // exit status instead.
+    if (String(data.status) !== "0") {
+      const message = compilerError || programError || "Execution failed";
+      return { success: false, output, error: String(message).slice(0, 2000) };
     }
 
     return { success: true, output: output || "No output" };

@@ -40,7 +40,8 @@ export const useCreateAiInterview = () => {
 export const useGetAiQuestion = () =>
   useMutation({
     mutationKey: ["getAiQuestion"],
-    mutationFn: interviewApi.getAiQuestion,
+    // call sites pass { interviewId }; the API function takes the id itself
+    mutationFn: ({ interviewId }) => interviewApi.getAiQuestion(interviewId),
     onError: (error) => toast.error(errorMessage(error, "AI interviewer is temporarily unavailable. Please try again.")),
   });
 

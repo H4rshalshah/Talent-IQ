@@ -145,6 +145,18 @@ export async function ingestCandidateHistory({ candidateId, interviewId, answers
 }
 
 /**
+ * Ensure the checked-in knowledge base exists. Ingestion is idempotent, so
+ * this only does work on a fresh deployment where the collections are empty.
+ * Called non-blocking at boot so production AI interviews are grounded
+ * without a manual dev-only ingest call.
+ */
+export async function ensureKnowledgeBase() {
+  const total = await KnowledgeDocument.countDocuments({});
+  if (total > 0) return { skipped: true, total };
+  return { skipped: false, ...(await ingestAll()) };
+}
+
+/**
  * One-shot ingestion of everything needed before first use.
  */
 export async function ingestAll() {

@@ -19,6 +19,9 @@ export async function seedProblemBank() {
       await Problem.updateOne(
         { slug: spec.slug },
         {
+          // in-house problems have no Codeforces identity; older rows wrote
+          // an empty string, which collides with the unique sparse index
+          $unset: { externalId: "" },
           $set: {
             title: spec.title,
             difficulty: spec.difficulty,

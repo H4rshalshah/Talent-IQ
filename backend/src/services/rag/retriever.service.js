@@ -86,11 +86,15 @@ export async function retrieveContext({
   try {
     for (const collection of collections) {
       const filter = { sourceType: collection };
-      if (collection === "candidate-history" && candidateId) {
-        filter["metadata.candidateId"] = String(candidateId);
+      if (collection === "candidate-history") {
+        // candidate-history docs are scoped by candidate only. They carry no
+        // role/topic metadata, so applying those filters would always return
+        // zero results and silently disable history-grounded questions.
+        if (candidateId) filter["metadata.candidateId"] = String(candidateId);
+      } else {
+        if (topic) filter["metadata.topic"] = topic;
+        if (role) filter["metadata.role"] = role;
       }
-      if (topic) filter["metadata.topic"] = topic;
-      if (role) filter["metadata.role"] = role;
 
       const results = await queryVectorStore({ query: queryText, filter, topK });
       chunks.push(...results);

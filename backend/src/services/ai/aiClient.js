@@ -53,6 +53,18 @@ function markRateLimited(providerId) {
   console.warn(`⚠️ ${providerId} hit its rate limit — using ${fallback} for ~60s`);
 }
 
+// A 400/404 from a provider almost always means the configured model no longer
+// exists (or the key cannot use it). Retrying the same provider only burns
+// latency, so park it for a while and let the other provider handle traffic.
+const PROVIDER_DISABLED_MS = 10 * 60 * 1000;
+function markMisconfigured(providerId, error) {
+  cooldowns[providerId] = Date.now() + PROVIDER_DISABLED_MS;
+  const fallback = providerId === "groq" ? "Gemini" : "Groq";
+  console.warn(
+    `⚠️ ${providerId} is misconfigured (${error.message}) — using ${fallback} for ~10min`
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Defensive JSON parsing — strip markdown fences / preamble before parse.
 // ---------------------------------------------------------------------------
@@ -299,6 +311,9 @@ export async function generateStructured({ task, system, user, maxTokens = 1200,
       console.warn(`⚠️ AI task "${task}": ${provider.id} attempt ${attempt + 1} failed (${error.message})`);
       if (isRateLimited(error)) {
         markRateLimited(provider.id);
+        avoid = provider.id;
+      } else if (error?.status === 400 || error?.status === 404) {
+        markMisconfigured(provider.id, error);
         avoid = provider.id;
       } else if (isTransient(error)) {
         avoid = provider.id;

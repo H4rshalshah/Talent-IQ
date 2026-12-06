@@ -9,8 +9,4 @@ export default defineConfig({
     // Sourcemaps for debugging production issues
     sourcemap: false,
   },
-  // Disable HMR payloads in production to prevent Chrome extension interference
-  server: {
-    hmr: process.env.NODE_ENV !== "production",
-  },
 });

@@ -17,7 +17,7 @@ export const ENV = {
   // used automatically when Groq hits its rate limit.
   GROQ_API_KEY: process.env.GROQ_API_KEY,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-  GROQ_MODEL: process.env.GROQ_MODEL || "groq/compound-mini",
+  GROQ_MODEL: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
   GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-3.6-flash",
   EMBEDDING_MODEL: process.env.EMBEDDING_MODEL || "gemini-embedding-001",
   // "gemini" uses the Gemini embeddings API (requires GEMINI_API_KEY);

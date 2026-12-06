@@ -63,10 +63,10 @@ function generateJavaScript(spec) {
   if (typeof v === "string") return JSON.stringify(v);
   return String(v);
 }`;
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     if (returns === "void") {
       const arg = JSON.stringify(t.args[0]);
-      return `const t = ${arg};\n${fn}(t);\nconsole.log(fmt(t));`;
+      return `const t${idx} = ${arg};\n${fn}(t${idx});\nconsole.log(fmt(t${idx}));`;
     }
     const args = t.args.map(JSON.stringify).join(", ");
     return `console.log(fmt(${fn}(${args})));`;
@@ -89,10 +89,10 @@ function generateTypeScript(spec) {
   if (typeof v === "string") return JSON.stringify(v);
   return String(v);
 }`;
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     if (returns === "void") {
       const arg = JSON.stringify(t.args[0]);
-      return `const t: ${jsTypes(params[0].type)} = ${arg};\n${fn}(t);\nconsole.log(fmt(t));`;
+      return `const t${idx}: ${jsTypes(params[0].type)} = ${arg};\n${fn}(t${idx});\nconsole.log(fmt(t${idx}));`;
     }
     const args = t.args.map(JSON.stringify).join(", ");
     return `console.log(fmt(${fn}(${args})));`;
@@ -197,10 +197,10 @@ function generateJava(spec) {
     }
   };
 
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     if (returns === "void") {
       const arg = jLit(params[0].type, t.args[0]);
-      return `char[] t = ${arg};\n        ${fn}(t);\n        System.out.println(fmt(t));`;
+      return `char[] t${idx} = ${arg};\n        ${fn}(t${idx});\n        System.out.println(fmt(t${idx}));`;
     }
     const args = t.args.map((a, i) => jLit(params[i].type, a)).join(", ");
     return `System.out.println(fmt(${fn}(${args})));`;
@@ -416,10 +416,12 @@ function generateCpp(spec) {
   });
 
   const sigParams = params.map((p) => (p.type.endsWith("[]") ? `${cppType[p.type]}& ${p.name}` : `${cppType[p.type]} ${p.name}`));
+  // `void` is not part of cppType, so it must be handled explicitly.
+  const cppReturn = returns === "void" ? "void" : cppType[returns];
   return `#include <bits/stdc++.h>
 using namespace std;
 
-${cppType[returns]} ${fn}(${sigParams.join(", ")}) {
+${cppReturn} ${fn}(${sigParams.join(", ")}) {
     // Write your solution here
     ${returns === "void" ? "" : `return ${defaultReturn};`}
 }
@@ -441,7 +443,18 @@ function generateCsharp(spec) {
   const { fn, params, returns } = spec;
   const csType = { int: "int", string: "string", bool: "bool", "int[]": "int[]", "string[]": "string[]", "char[]": "char[]" };
   const csFn = fn.charAt(0).toUpperCase() + fn.slice(1);
-  const defaultReturn = returns === "bool" ? "false" : returns === "int" ? "0" : returns === "string" ? '""' : "new int[0]";
+  const defaultReturn =
+    returns === "bool"
+      ? "false"
+      : returns === "int"
+        ? "0"
+        : returns === "string"
+          ? '""'
+          : returns === "string[]"
+            ? "new string[0]"
+            : returns === "char[]"
+              ? "new char[0]"
+              : "new int[0]";
   const fmtFns = {
     "int[]": `static string Fmt(int[] v) {
         var sb = new StringBuilder("[");
@@ -483,10 +496,10 @@ function generateCsharp(spec) {
     }
   };
 
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     if (returns === "void") {
       const arg = csLit(params[0].type, t.args[0]);
-      return `var t = ${arg};\n        ${csFn}(t);\n        Console.WriteLine(Fmt(t));`;
+      return `var t${idx} = ${arg};\n        ${csFn}(t${idx});\n        Console.WriteLine(Fmt(t${idx}));`;
     }
     const args = t.args.map((a, i) => csLit(params[i].type, a)).join(", ");
     return `Console.WriteLine(Fmt(${csFn}(${args})));`;
@@ -540,6 +553,12 @@ function generateGo(spec) {
     bool: `func fmtBool(v bool) string { if v { return "true" }; return "false" }`,
   };
   const printName = (r) => (r === "int[]" ? "fmtInts" : r === "string[]" ? "fmtStrings" : r === "char[]" ? "fmtBytes" : r === "int" ? "fmtInt" : r === "string" ? "fmtStr" : "fmtBool");
+  // Go rejects unused imports, so only import the helpers this harness uses.
+  const imports = ["fmt"];
+  if (returns === "int[]" || returns === "int") imports.push("strconv");
+  if (["int[]", "string[]", "char[]", "void"].includes(returns)) imports.push("strings");
+  const importBlock = imports.map((name) => `    "${name}"`).join("\n");
+  const fmtSource = returns === "void" ? fmtFns["char[]"] : fmtFns[returns];
   const goLit = (type, value) => {
     switch (type) {
       case "int":
@@ -558,19 +577,17 @@ function generateGo(spec) {
         return String(value);
     }
   };
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     const args = t.args.map((a, i) => goLit(params[i].type, a)).join(", ");
     if (returns === "void") {
-      return `t := ${goLit(params[0].type, t.args[0])}\n\t${fn}(${args})\n\tfmt.Println(fmtBytes(t))`;
+      return `t${idx} := ${goLit(params[0].type, t.args[0])}\n\t${fn}(t${idx})\n\tfmt.Println(fmtBytes(t${idx}))`;
     }
     return `fmt.Println(${printName(returns)}(${fn}(${args})))`;
   });
   return `package main
 
 import (
-    "fmt"
-    "strconv"
-    "strings"
+${importBlock}
 )
 
 func ${fn}(${params.map((p) => `${p.name} ${goType[p.type]}`).join(", ")}) ${returns === "void" ? "" : goType[returns]} {
@@ -579,7 +596,7 @@ func ${fn}(${params.map((p) => `${p.name} ${goType[p.type]}`).join(", ")}) ${ret
 }
 
 // --- test harness (do not modify) ---
-${fmtFns[returns]}
+${fmtSource}
 
 func main() {
     ${calls.join("\n    ")}
@@ -633,21 +650,30 @@ function generateRust(spec) {
         return String(value);
     }
   };
-  const calls = spec.tests.map((t) => {
+  const calls = spec.tests.map((t, idx) => {
     const args = t.args.map((a, i) => rsLit(params[i].type, a)).join(", ");
     if (returns === "void") {
-      return `let mut t = ${rsLit(params[0].type, t.args[0])};\n    ${rsFn}(${args});\n    println!("{}", fmt(&t));`;
+      return `let mut t${idx} = ${rsLit(params[0].type, t.args[0])};\n    ${rsFn}(&mut t${idx});\n    println!("{}", fmt(&t${idx}));`;
     }
     const expr = `${rsFn}(${args})`;
     return `println!("{}", fmt(${returns.endsWith("[]") ? "&" + expr : expr}));`;
   });
-  return `fn ${rsFn}(${params.map((p) => `${p.name}: ${rsType[p.type]}`).join(", ")}) -> ${returns === "void" ? "" : rsType[returns]} {
+  const rsReturn = returns === "void" ? "" : ` -> ${rsType[returns]}`;
+  const fmtSource = returns === "void" ? fmtFns["char[]"] : fmtFns[returns];
+  // Void problems mutate their argument in place, so array params need &mut
+  // (Rust moves owned values into a function).
+  const rsParams = params.map((p) =>
+    returns === "void" && p.type.endsWith("[]")
+      ? `${p.name}: &mut ${rsType[p.type]}`
+      : `${p.name}: ${rsType[p.type]}`
+  );
+  return `fn ${rsFn}(${rsParams.join(", ")})${rsReturn} {
     // Write your solution here
     ${returns === "void" ? "" : `return ${defaultReturn};`}
 }
 
 // --- test harness (do not modify) ---
-${fmtFns[returns]}
+${fmtSource}
 
 fn main() {
     ${calls.join("\n    ")}
@@ -695,13 +721,15 @@ function generateKotlin(spec) {
     }
     return `println(fmt(${fn}(${args})))`;
   });
-  return `fun ${fn}(${params.map((p) => `${p.name}: ${ktType[p.type]}`).join(", ")}): ${returns === "void" ? "" : ktType[returns]} {
+  const ktReturn = returns === "void" ? "" : `: ${ktType[returns]}`;
+  const fmtSource = returns === "void" ? fmtFns["char[]"] : fmtFns[returns];
+  return `fun ${fn}(${params.map((p) => `${p.name}: ${ktType[p.type]}`).join(", ")})${ktReturn} {
     // Write your solution here
     ${returns === "void" ? "" : `return ${defaultReturn};`}
 }
 
 // --- test harness (do not modify) ---
-${fmtFns[returns]}
+${fmtSource}
 
 fun main() {
     ${calls.join("\n    ")}
@@ -749,13 +777,15 @@ function generateSwift(spec) {
     }
     return `print(fmt(${fn}(${args})))`;
   });
-  return `func ${fn}(${params.map((p) => `_ ${p.name}: ${swType[p.type]}`).join(", ")}) -> ${returns === "void" ? "" : swType[returns]} {
+  const swReturn = returns === "void" ? "" : ` -> ${swType[returns]}`;
+  const fmtSource = returns === "void" ? fmtFns["char[]"] : fmtFns[returns];
+  return `func ${fn}(${params.map((p) => `_ ${p.name}: ${swType[p.type]}`).join(", ")})${swReturn} {
     // Write your solution here
     ${returns === "void" ? "" : `return ${defaultReturn};`}
 }
 
 // --- test harness (do not modify) ---
-${fmtFns[returns]}
+${fmtSource}
 
 ${calls.join("\n")}`;
 }
@@ -782,12 +812,18 @@ function generatePhp(spec) {
   const calls = spec.tests.map((t) => {
     const args = t.args.map(JSON.stringify).join(", ");
     if (returns === "void") {
-      return `$t = ${JSON.stringify(t.args[0])};\n${fn}(${args});\necho fmt($t) . "\\n";`;
+      return `$t = ${JSON.stringify(t.args[0])};\n${fn}($t);\necho fmt($t) . "\\n";`;
     }
     return `echo fmt(${fn}(${args})) . "\\n";`;
   });
+  const phpParamType = (type) =>
+    type.endsWith("[]") ? "array" : type === "int" ? "int" : type === "bool" ? "bool" : "string";
+  const phpReturnType =
+    returns === "void"
+      ? ""
+      : `: ${returns === "int" ? "int" : returns === "bool" ? "bool" : returns === "string" ? "string" : "array"}`;
   return `<?php
-function ${fn}(${params.map((p) => (p.type.endsWith("[]") ? `array $${p.name}` : p.type === "int" ? `int $${p.name}` : `string $${p.name}`)).join(", ")}): ${returns === "int" ? "int" : returns === "bool" ? "bool" : returns === "string" ? "string" : "array"} {
+function ${fn}(${params.map((p) => `${phpParamType(p.type)} ${returns === "void" && p.type.endsWith("[]") ? "&" : ""}$${p.name}`).join(", ")})${phpReturnType} {
     // Write your solution here
     ${returns === "void" ? "" : `return ${defaultReturn};`}
 }
@@ -823,7 +859,7 @@ end`;
   const calls = spec.tests.map((t) => {
     const args = t.args.map(JSON.stringify).join(", ");
     if (returns === "void") {
-      return `t = ${JSON.stringify(t.args[0])}\n${rbFn}(${args})\nputs fmt(t)`;
+      return `t = ${JSON.stringify(t.args[0])}\n${rbFn}(t)\nputs fmt(t)`;
     }
     return `puts fmt(${rbFn}(${args}))`;
   });

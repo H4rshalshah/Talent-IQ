@@ -334,6 +334,14 @@ export async function listInterviews(req, res) {
 
     const scoreMap = new Map(performances.map((p) => [p.interviewId.toString(), p.overallScore]));
 
+    // Questions live in their own collection, so questionHistory (which only
+    // tracks covered topics) cannot be used for the displayed count.
+    const questionCounts = await InterviewQuestion.aggregate([
+      { $match: { interviewId: { $in: interviews.map((i) => i._id) } } },
+      { $group: { _id: "$interviewId", count: { $sum: 1 } } },
+    ]);
+    const questionCountMap = new Map(questionCounts.map((q) => [q._id.toString(), q.count]));
+
     const data = interviews.map((i) => ({
       _id: i._id,
       type: i.type,
@@ -346,7 +354,7 @@ export async function listInterviews(req, res) {
       startedAt: i.startedAt,
       completedAt: i.completedAt,
       sessionId: i.sessionId,
-      questionCount: i.questionHistory?.length || 0,
+      questionCount: questionCountMap.get(i._id.toString()) ?? i.questionHistory?.length ?? 0,
     }));
 
     return ok(res, { interviews: data });

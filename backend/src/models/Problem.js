@@ -39,8 +39,10 @@ const problemSchema = new mongoose.Schema(
       default: "custom",
       index: true,
     },
-    // Codeforces identity: "contestId-index" (e.g. "4-A"), unique per problem
-    externalId: { type: String, default: "", index: true, unique: true, sparse: true },
+    // Codeforces identity: "contestId-index" (e.g. "4-A"), unique per problem.
+    // No default: the unique index is sparse, so in-house problems must leave
+    // this field unset. A "" default would make every custom problem collide.
+    externalId: { type: String, index: true, unique: true, sparse: true },
     contestId: { type: Number, default: null },
     index: { type: String, default: "" },
     // Codeforces rating (800..3500); in-house problems may leave it null

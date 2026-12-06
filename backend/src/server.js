@@ -10,6 +10,7 @@ import { connectDB } from "./lib/db.js";
 import { inngest, functions } from "./lib/inngest.js";
 import Problem from "./models/Problem.js";
 import { seedProblemBank } from "./services/problems/seed.service.js";
+import { ensureKnowledgeBase } from "./services/rag/ingestion.service.js";
 
 import chatRoutes from "./routes/chatRoutes.js";
 import sessionRoutes from "./routes/sessionRoute.js";
@@ -28,6 +29,12 @@ import { errorHandler, notFoundHandler, requestLogger } from "./middleware/error
 import { clientDistExists, clientIndexHtml, resolveClientDist } from "./lib/clientPaths.js";
 
 const app = express();
+
+// Hosts (Render, Fly, Vercel proxies, ...) terminate TLS and forward the client
+// IP through X-Forwarded-For. Without trusting the proxy, express-rate-limit
+// rejects those requests, which would turn every rate-limited API call into a
+// 500 in production.
+app.set("trust proxy", 1);
 
 // Resolved from this module, not the process cwd — hosts that start the
 // process from the repo root would otherwise serve 404s for /assets/*.
@@ -115,6 +122,14 @@ const startServer = async () => {
     // seed/refresh the curated problem bank (idempotent)
     await seedProblemBank();
     app.listen(ENV.PORT, () => console.log("Server is running on port:", ENV.PORT));
+
+    // Populate the RAG knowledge base on a fresh deployment (non-blocking —
+    // AI interviews fall back to ungrounded generation until it completes).
+    ensureKnowledgeBase()
+      .then((stats) => {
+        if (!stats.skipped) console.log("✅ Knowledge base ingested:", JSON.stringify(stats));
+      })
+      .catch((error) => console.warn("⚠️ Knowledge base ingestion skipped:", error.message));
 
     // If the Codeforces bank is empty at boot, populate it right away (async,
     // non-blocking) so first-time users never land on an empty bank. The lazy
