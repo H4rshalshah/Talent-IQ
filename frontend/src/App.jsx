@@ -73,6 +73,13 @@ function AuthUnavailable() {
   );
 }
 
+// Defined once at module scope: a component created inside App is a new type on
+// every render, which remounts the whole route subtree and restarts its
+// queries — that is what made loading spinners reappear.
+function Protected({ isSignedIn, children }) {
+  return isSignedIn ? children : <Navigate to="/" replace />;
+}
+
 function App() {
   const { isSignedIn, isLoaded } = useUser();
   const [authTimedOut, setAuthTimedOut] = useState(false);
@@ -90,33 +97,36 @@ function App() {
     return authTimedOut ? <AuthUnavailable /> : <BootSplash />;
   }
 
-  const Protected = ({ children }) => (isSignedIn ? children : <Navigate to={"/"} />);
+  const render = (element) => <Protected isSignedIn={isSignedIn}>{element}</Protected>;
 
   return (
     <>
       <ErrorBoundary>
         <Routes>
-          <Route path="/" element={!isSignedIn ? <HomePage /> : <Navigate to={"/dashboard"} />} />
-          <Route path="/dashboard" element={<Protected><DashboardPage /></Protected>} />
+          <Route
+            path="/"
+            element={!isSignedIn ? <HomePage /> : <Navigate to="/dashboard" replace />}
+          />
+          <Route path="/dashboard" element={render(<DashboardPage />)} />
 
           {/* Interviews */}
-          <Route path="/interviews" element={<Protected><InterviewsPage /></Protected>} />
-          <Route path="/interviews/ai/configure" element={<Protected><AIInterviewSetupPage /></Protected>} />
-          <Route path="/interviews/ai/:id" element={<Protected><AIInterviewPage /></Protected>} />
-          <Route path="/interviews/human" element={<Protected><HumanInterviewLobbyPage /></Protected>} />
-          <Route path="/interviews/result/:id" element={<Protected><InterviewResultPage /></Protected>} />
+          <Route path="/interviews" element={render(<InterviewsPage />)} />
+          <Route path="/interviews/ai/configure" element={render(<AIInterviewSetupPage />)} />
+          <Route path="/interviews/ai/:id" element={render(<AIInterviewPage />)} />
+          <Route path="/interviews/human" element={render(<HumanInterviewLobbyPage />)} />
+          <Route path="/interviews/result/:id" element={render(<InterviewResultPage />)} />
 
           {/* Practice — one page hosting the Codeforces library + in-house problems */}
-          <Route path="/practice" element={<Protected><PracticePage /></Protected>} />
+          <Route path="/practice" element={render(<PracticePage />)} />
           <Route path="/problems" element={<Navigate to="/practice" replace />} />
           <Route path="/question-bank" element={<Navigate to="/practice" replace />} />
-          <Route path="/problem/:id" element={<Protected><ProblemPage /></Protected>} />
-          <Route path="/session/:id" element={<Protected><SessionPage /></Protected>} />
+          <Route path="/problem/:id" element={render(<ProblemPage />)} />
+          <Route path="/session/:id" element={render(<SessionPage />)} />
 
           {/* Analytics */}
-          <Route path="/performance" element={<Protected><PerformancePage /></Protected>} />
-          <Route path="/role-readiness" element={<Protected><RoleReadinessPage /></Protected>} />
-          <Route path="/career-roadmap" element={<Protected><CareerRoadmapPage /></Protected>} />
+          <Route path="/performance" element={render(<PerformancePage />)} />
+          <Route path="/role-readiness" element={render(<RoleReadinessPage />)} />
+          <Route path="/career-roadmap" element={render(<CareerRoadmapPage />)} />
 
           {/* Unknown routes fall back to the landing page instead of a blank screen */}
           <Route path="*" element={<Navigate to="/" replace />} />

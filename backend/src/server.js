@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
+import mongoose from "mongoose";
 import cors from "cors";
 import { serve } from "inngest/express";
 import { clerkMiddleware } from "@clerk/express";
@@ -81,7 +82,13 @@ app.use("/api/role-readiness", roleReadinessRoutes);
 app.get("/api/dashboard", protectRoute, getDashboardData);
 
 app.get("/health", (req, res) => {
-  res.status(200).json({ success: true, data: { status: "ok" } });
+  res.status(200).json({
+    success: true,
+    data: {
+      status: "ok",
+      db: mongoose.connection.readyState === 1 ? "connected" : "connecting",
+    },
+  });
 });
 
 // make our app ready for deployment
@@ -117,11 +124,23 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 const startServer = async () => {
+  // Listen FIRST. Hosts route traffic (and health checks) as soon as the port
+  // is open; connecting to Mongo and seeding before listening meant a slow or
+  // stuck database left every request — and every spinner in the UI — waiting
+  // with no response at all.
+  const server = app.listen(ENV.PORT, () => console.log("Server is running on port:", ENV.PORT));
+
   try {
     await connectDB();
+  } catch (error) {
+    console.error("💥 Error connecting to MongoDB", error.message);
+    server.close(() => process.exit(1));
+    return;
+  }
+
+  try {
     // seed/refresh the curated problem bank (idempotent)
     await seedProblemBank();
-    app.listen(ENV.PORT, () => console.log("Server is running on port:", ENV.PORT));
 
     // Populate the RAG knowledge base on a fresh deployment (non-blocking —
     // AI interviews fall back to ungrounded generation until it completes).
@@ -144,31 +163,32 @@ const startServer = async () => {
     } catch (error) {
       console.warn("⚠️ Could not check problem bank at boot:", error.message);
     }
-
-    // periodic Codeforces refresh — safe interval job; a failed fetch is logged
-    // and skipped (Codeforces downtime never crashes the app). Only runs when
-    // an admin email is configured so dev boot is never blocked by the network.
-    if (ENV.ADMIN_EMAILS) {
-      const CF_SYNC_INTERVAL_MS = 1000 * 60 * 60 * 6; // every 6 hours
-      setTimeout(async () => {
-        try {
-          await syncCodeforcesProblems();
-          console.log("✅ Periodic Codeforces sync completed");
-        } catch (error) {
-          console.warn("⚠️ Periodic Codeforces sync skipped:", error.message);
-        }
-      }, 1000 * 60 * 5); // first run 5 minutes after boot
-      setInterval(async () => {
-        try {
-          await syncCodeforcesProblems();
-          console.log("✅ Periodic Codeforces sync completed");
-        } catch (error) {
-          console.warn("⚠️ Periodic Codeforces sync skipped:", error.message);
-        }
-      }, CF_SYNC_INTERVAL_MS);
-    }
   } catch (error) {
-    console.error("💥 Error starting the server", error);
+    // A seeding failure must not take the API down — the routes still work.
+    console.error("⚠️ Post-boot setup failed:", error.message);
+  }
+
+  // periodic Codeforces refresh — safe interval job; a failed fetch is logged
+  // and skipped (Codeforces downtime never crashes the app). Only runs when
+  // an admin email is configured so dev boot is never blocked by the network.
+  if (ENV.ADMIN_EMAILS) {
+    const CF_SYNC_INTERVAL_MS = 1000 * 60 * 60 * 6; // every 6 hours
+    setTimeout(async () => {
+      try {
+        await syncCodeforcesProblems();
+        console.log("✅ Periodic Codeforces sync completed");
+      } catch (error) {
+        console.warn("⚠️ Periodic Codeforces sync skipped:", error.message);
+      }
+    }, 1000 * 60 * 5); // first run 5 minutes after boot
+    setInterval(async () => {
+      try {
+        await syncCodeforcesProblems();
+        console.log("✅ Periodic Codeforces sync completed");
+      } catch (error) {
+        console.warn("⚠️ Periodic Codeforces sync skipped:", error.message);
+      }
+    }, CF_SYNC_INTERVAL_MS);
   }
 };
 

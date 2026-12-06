@@ -1,12 +1,13 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider, useAuth } from "@clerk/clerk-react";
 import { BrowserRouter } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { initSmoothScroll } from "./lib/animations/smoothScroll";
+import { setAuthTokenGetter } from "./lib/axios";
 
 // Smooth scrolling (Lenis + ScrollTrigger sync). No-ops for prefers-reduced-motion.
 initSmoothScroll();
@@ -54,6 +55,23 @@ function StartupError({ title, message, hints = [] }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Hands Clerk's `getToken` to the axios instance so every API request carries
+ * a fresh session token. Rendered inside ClerkProvider and before the app, so
+ * its effect runs before any page query fires.
+ */
+function ApiAuthBridge() {
+  const { getToken, isLoaded } = useAuth();
+
+  useEffect(() => {
+    if (!isLoaded) return undefined;
+    setAuthTokenGetter(() => getToken());
+    return () => setAuthTokenGetter(null);
+  }, [getToken, isLoaded]);
+
+  return null;
 }
 
 function renderStartupError(props) {
@@ -125,7 +143,17 @@ if (!keyLooksValid) {
 } else {
   // Wait for Clerk to load before rendering the app
   // This prevents white screen when Clerk script fails to load
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        // One retry keeps a transient failure recoverable without leaving the
+        // UI spinning through four increasingly slow attempts.
+        retry: 1,
+        retryDelay: 1000,
+        staleTime: 30_000,
+      },
+    },
+  });
 
   // Render app with Clerk loading state handling
   root.render(
@@ -136,6 +164,7 @@ if (!keyLooksValid) {
               outside App's own boundary. */}
           <ErrorBoundary>
             <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+              <ApiAuthBridge />
               <App />
             </ClerkProvider>
           </ErrorBoundary>
