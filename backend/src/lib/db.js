@@ -12,9 +12,31 @@ export const connectDB = async () => {
     throw new Error("DB_URL is not defined in environment variables");
   }
 
-  const conn = await mongoose.connect(ENV.DB_URL, {
-    serverSelectionTimeoutMS: 15000,
-  });
+  // Surface the cluster host on failure. The bare driver error (`querySrv
+  // ENOTFOUND ...`) does not say which env var is at fault, which makes a
+  // deleted/stale Atlas cluster look like an application bug.
+  const host = (() => {
+    try {
+      return new URL(ENV.DB_URL.replace(/^mongodb(\+srv)?:\/\//, "http://")).host;
+    } catch {
+      return "(unparseable DB_URL)";
+    }
+  })();
+
+  let conn;
+  try {
+    conn = await mongoose.connect(ENV.DB_URL, {
+      serverSelectionTimeoutMS: 15000,
+    });
+  } catch (error) {
+    const isDns = /ENOTFOUND|EAI_AGAIN|querySrv/i.test(error.message);
+    throw new Error(
+      `cannot connect to ${host}: ${error.message}` +
+        (isDns
+          ? ` — the host does not resolve in DNS. DB_URL points at a MongoDB Atlas cluster that no longer exists (or was renamed); create a cluster and update DB_URL.`
+          : "")
+    );
+  }
   console.log("✅ Connected to MongoDB:", conn.connection.host);
   return conn;
 };
