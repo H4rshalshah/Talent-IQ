@@ -93,13 +93,14 @@ app.get("/health", (req, res) => {
 
 // make our app ready for deployment
 if (ENV.NODE_ENV === "production") {
-  const clientDist = resolveClientDist(__dirname);
+  const clientLibDir = path.join(__dirname, "lib");
+  const clientDist = resolveClientDist(clientLibDir);
 
-  if (clientDistExists(__dirname)) {
+  if (clientDistExists(clientLibDir)) {
     app.use(express.static(clientDist));
     // SPA fallback — serve the shell for client-side routes
     app.get("/{*any}", (req, res) => {
-      res.sendFile(clientIndexHtml(__dirname));
+      res.sendFile(clientIndexHtml(clientLibDir));
     });
   } else {
     // Fail loudly instead of silently serving nothing: a missing build is the
