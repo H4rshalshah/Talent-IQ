@@ -21,6 +21,10 @@ const container = document.getElementById("root");
 // Set once so a failure while rendering the fallback cannot recurse.
 let fallbackShown = false;
 
+// Once the app is on screen, a stray error (a blocked asset, an ad blocker, a
+// failed lazy chunk) must not replace the whole app with a startup screen.
+let appMounted = false;
+
 /* eslint-disable react-refresh/only-export-components */
 
 /**
@@ -67,6 +71,7 @@ function ApiAuthBridge() {
 
   useEffect(() => {
     if (!isLoaded) return undefined;
+    appMounted = true;
     setAuthTokenGetter(() => getToken());
     return () => setAuthTokenGetter(null);
   }, [getToken, isLoaded]);
@@ -88,6 +93,10 @@ function renderStartupError(props) {
  */
 const root = createRoot(container, {
   onUncaughtError(error) {
+    if (appMounted) {
+      console.error("[Talent-IQ] Uncaught error after startup:", error);
+      return;
+    }
     renderStartupError({
       title: "The application failed to start",
       message: String(error?.message || error || "An unexpected error occurred during startup."),
@@ -106,9 +115,20 @@ const root = createRoot(container, {
 for (const eventName of ["error", "unhandledrejection"]) {
   window.addEventListener(eventName, (event) => {
     const reason = event?.reason ?? event?.message ?? event;
+
+    // Only real error objects carry a message. A blocked <script> or image
+    // reports a bare Event with no message — that is not an app failure, and
+    // stringifying it produced the useless "[object Event]" screen.
+    const isRealError =
+      reason instanceof Error || typeof reason?.message === "string" && reason.message !== "";
+    if (!isRealError) {
+      console.warn("[Talent-IQ] Ignoring non-fatal browser error event:", event);
+      return;
+    }
+
     // Don't show error UI for Chrome extension communication timeouts
     // These are browser-internal issues, not app failures
-    const errorStr = String(reason ?? "");
+    const errorStr = String(reason?.message ?? "");
     if (
       errorStr.includes("chrome:") &&
       (errorStr.includes("timed out") || errorStr.includes("call method"))
@@ -116,9 +136,17 @@ for (const eventName of ["error", "unhandledrejection"]) {
       console.warn("[Talent-IQ] Chrome extension communication timeout (non-critical):", reason);
       return; // Let the app continue loading
     }
+
+    // The app already rendered: log it and let the page's own error UI (or
+    // ErrorBoundary) deal with it rather than tearing the page down.
+    if (appMounted) {
+      console.error("[Talent-IQ] Uncaught error after startup:", reason);
+      return;
+    }
+
     renderStartupError({
       title: "The application failed to start",
-      message: String(reason?.message || reason || "An unexpected error occurred during startup."),
+      message: String(reason.message),
       hints: [
         "Reload the page. If it persists, check the browser console and the deployment logs.",
         "If using Chrome extensions (React DevTools, ad blockers, etc.), try disabling them temporarily.",

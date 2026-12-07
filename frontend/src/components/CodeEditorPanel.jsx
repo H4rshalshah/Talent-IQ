@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Editor from "@monaco-editor/react";
-import { Loader2Icon, PlayIcon, SendIcon } from "lucide-react";
+import { AlertTriangleIcon, Loader2Icon, PlayIcon, SendIcon } from "lucide-react";
 import { LANGUAGE_CONFIG } from "../data/languages";
 
 // Letter chip shown for languages without an icon asset
@@ -31,6 +31,23 @@ function CodeEditorPanel({
     (l) => LANGUAGE_CONFIG[l]?.executable
   );
   const cfg = LANGUAGE_CONFIG[selectedLanguage];
+
+  // Monaco is loaded on demand so it stays out of the initial bundle. If it
+  // cannot load, a plain textarea keeps the problem solvable instead of
+  // leaving the panel empty.
+  const [editorStatus, setEditorStatus] = useState("loading");
+  useEffect(() => {
+    let alive = true;
+    import("../lib/monacoSetup")
+      .then(() => alive && setEditorStatus("ready"))
+      .catch((err) => {
+        console.error("[Talent-IQ] Code editor failed to load:", err);
+        if (alive) setEditorStatus("failed");
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // follow the app theme (light -> "vs", dark -> "vs-dark")
   const [editorTheme, setEditorTheme] = useState(() =>
@@ -97,20 +114,41 @@ function CodeEditorPanel({
       </div>
 
       <div className="flex-1 min-h-0">
-        <Editor
-          height="100%"
-          language={cfg?.monacoLang || "plaintext"}
-          value={code}
-          onChange={onCodeChange}
-          theme={editorTheme}
-          options={{
-            fontSize: 15,
-            lineNumbers: "on",
-            scrollBeyondLastLine: false,
-            automaticLayout: true,
-            minimap: { enabled: false },
-          }}
-        />
+        {editorStatus === "ready" ? (
+          <Editor
+            height="100%"
+            language={cfg?.monacoLang || "plaintext"}
+            value={code}
+            onChange={onCodeChange}
+            theme={editorTheme}
+            options={{
+              fontSize: 15,
+              lineNumbers: "on",
+              scrollBeyondLastLine: false,
+              automaticLayout: true,
+              minimap: { enabled: false },
+            }}
+          />
+        ) : editorStatus === "failed" ? (
+          <div className="h-full flex flex-col">
+            <p className="flex items-center gap-2 px-3 py-2 text-xs text-warning bg-warning/10 border-b border-base-300">
+              <AlertTriangleIcon className="size-3.5 shrink-0" />
+              Syntax highlighting is unavailable — you can still write and run your code here.
+            </p>
+            <textarea
+              value={code}
+              onChange={(e) => onCodeChange(e.target.value)}
+              spellCheck={false}
+              className="flex-1 w-full resize-none p-3 font-mono text-sm bg-base-100 outline-none"
+              aria-label="Code editor"
+            />
+          </div>
+        ) : (
+          <div className="h-full flex items-center justify-center gap-2 text-base-content/50 text-sm">
+            <Loader2Icon className="size-4 animate-spin" />
+            Loading editor…
+          </div>
+        )}
       </div>
     </div>
   );
