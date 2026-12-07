@@ -10,6 +10,8 @@ async function provisionUserFromClerk(clerkId) {
   const secret = process.env.CLERK_SECRET_KEY;
   if (!secret) return null;
 
+  let email = null;
+
   try {
     const response = await fetch(`https://api.clerk.com/v1/users/${clerkId}`, {
       headers: { Authorization: `Bearer ${secret}` },
@@ -20,14 +22,29 @@ async function provisionUserFromClerk(clerkId) {
     }
 
     const data = await response.json();
-    const email = data.email_addresses?.[0]?.email_address || `${clerkId}@clerk.local`;
+    email = data.email_addresses?.[0]?.email_address || `${clerkId}@clerk.local`;
     const name = [data.first_name, data.last_name].filter(Boolean).join(" ") || "Candidate";
+    const profileImage = data.image_url || "";
+
+    // The same person can already exist under an older Clerk user id (e.g. after
+    // moving between Clerk instances). Re-link that record instead of failing on
+    // the unique email index, so their history stays attached.
+    const existing = await User.findOne({ email });
+    if (existing) {
+      if (existing.clerkId !== clerkId) {
+        existing.clerkId = clerkId;
+      }
+      if (!existing.name) existing.name = name;
+      if (!existing.profileImage) existing.profileImage = profileImage;
+      await existing.save();
+      return existing;
+    }
 
     const user = await User.create({
       clerkId,
       email,
       name,
-      profileImage: data.image_url || "",
+      profileImage,
     });
 
     // keep Stream in sync so video calls work immediately
@@ -39,6 +56,11 @@ async function provisionUserFromClerk(clerkId) {
 
     return user;
   } catch (error) {
+    // Two concurrent first requests can both try to create the user.
+    if (error?.code === 11000) {
+      if (email) return User.findOne({ email });
+      return User.findOne({ clerkId });
+    }
     console.warn("⚠️ Could not provision user from Clerk:", error.message);
     return null;
   }
