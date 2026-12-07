@@ -1,4 +1,4 @@
-import { chatClient, streamClient } from "../lib/stream.js";
+import { chatClient, streamClient, upsertStreamUser } from "../lib/stream.js";
 import Session from "../models/Session.js";
 import Interview from "../models/Interview.js";
 import { fail, ok } from "../lib/apiResponse.js";
@@ -8,6 +8,18 @@ export async function createSession(req, res) {
     const { problem, problemSlug = "", difficulty } = req.body;
     const userId = req.user._id;
     const clerkId = req.user.clerkId;
+
+    // ensure the Stream user exists so video calls / chat work even without
+    // the Clerk webhook
+    try {
+      await upsertStreamUser({
+        id: clerkId,
+        name: req.user.name,
+        image: req.user.profileImage || "",
+      });
+    } catch (error) {
+      console.warn("⚠️ Stream user upsert failed in createSession:", error.message);
+    }
 
     if (!problem || !difficulty) {
       return fail(res, "Problem and difficulty are required", 422, "VALIDATION_ERROR");
@@ -116,6 +128,17 @@ export async function joinSession(req, res) {
     const { id } = req.params;
     const userId = req.user._id;
     const clerkId = req.user.clerkId;
+
+    // ensure the Stream user exists so chat membership works
+    try {
+      await upsertStreamUser({
+        id: clerkId,
+        name: req.user.name,
+        image: req.user.profileImage || "",
+      });
+    } catch (error) {
+      console.warn("⚠️ Stream user upsert failed in joinSession:", error.message);
+    }
 
     const session = await Session.findById(id);
 

@@ -16,6 +16,10 @@ export function initSmoothScroll() {
     duration: 1.1,
     easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
     smoothWheel: true,
+    // Let wheel events inside nested scrollable containers (problem
+    // description, session panels, modals) scroll those containers instead
+    // of being captured by the page-level smooth scroller.
+    allowNestedScroll: true,
   });
 
   lenis.on("scroll", ScrollTrigger.update);

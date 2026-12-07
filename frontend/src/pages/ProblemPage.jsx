@@ -212,7 +212,7 @@ function ProblemPage() {
       <div className="flex-1 min-h-0">
         <PanelGroup direction="horizontal">
           {/* LEFT: problem description */}
-          <Panel defaultSize={40} minSize={30}>
+          <Panel defaultSize={40} minSize={30} className="min-h-0">
             <ProblemDescription
               problem={problem}
               currentProblemId={problem.slug}

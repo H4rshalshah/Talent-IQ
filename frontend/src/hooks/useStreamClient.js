@@ -24,7 +24,10 @@ function useStreamClient(session, loadingSession, isHost, isParticipant) {
       }
 
       try {
-        const { token, userId, userName, userImage } = await sessionApi.getStreamToken();
+        const { token, apiKey: apiKeyFromServer, userId, userName, userImage } =
+          await sessionApi.getStreamToken();
+
+        const resolvedApiKey = apiKeyFromServer || import.meta.env.VITE_STREAM_API_KEY;
 
         const client = await initializeStreamClient(
           {
@@ -32,7 +35,8 @@ function useStreamClient(session, loadingSession, isHost, isParticipant) {
             name: userName,
             image: userImage,
           },
-          token
+          token,
+          resolvedApiKey
         );
 
         setStreamClient(client);
@@ -41,8 +45,7 @@ function useStreamClient(session, loadingSession, isHost, isParticipant) {
         await videoCall.join({ create: true });
         setCall(videoCall);
 
-        const apiKey = import.meta.env.VITE_STREAM_API_KEY;
-        chatClientInstance = StreamChat.getInstance(apiKey);
+        chatClientInstance = StreamChat.getInstance(resolvedApiKey);
 
         await chatClientInstance.connectUser(
           {

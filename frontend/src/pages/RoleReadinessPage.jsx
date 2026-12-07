@@ -194,7 +194,10 @@ function RoleReadinessPage() {
                   {readiness.strongAreas.length ? (
                     <div className="flex flex-wrap gap-2">
                       {readiness.strongAreas.map((s) => (
-                        <span key={s} className="badge badge-success badge-outline">
+                        <span
+                          key={s}
+                          className="inline-flex items-center rounded-full border border-success/40 bg-success/10 px-3 py-1 text-xs font-medium text-success whitespace-normal break-words max-w-full"
+                        >
                           {s}
                         </span>
                       ))}
@@ -216,7 +219,10 @@ function RoleReadinessPage() {
                   {readiness.gaps.length ? (
                     <div className="flex flex-wrap gap-2">
                       {readiness.gaps.map((s) => (
-                        <span key={s} className="badge badge-warning badge-outline">
+                        <span
+                          key={s}
+                          className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-xs font-medium text-warning whitespace-normal break-words max-w-full"
+                        >
                           {s}
                         </span>
                       ))}

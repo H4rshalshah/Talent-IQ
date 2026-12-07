@@ -3,7 +3,7 @@ import Markdown from "./Markdown";
 
 function ProblemDescription({ problem, currentProblemId, onProblemChange, allProblems }) {
   return (
-    <div className="h-full overflow-y-auto bg-base-200">
+    <div className="h-full min-h-0 overflow-y-auto bg-base-200" data-lenis-prevent>
       {/* HEADER */}
       <div className="p-6 bg-base-100 border-b border-base-300">
         <div className="flex items-start justify-between gap-3 mb-2">

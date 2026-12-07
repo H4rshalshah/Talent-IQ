@@ -155,7 +155,10 @@ function CareerRoadmapPage() {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {(roadmap.strongSkills || []).map((s) => (
-                          <span key={s} className="badge badge-success badge-outline">
+                          <span
+                            key={s}
+                            className="inline-flex items-center rounded-full border border-success/40 bg-success/10 px-3 py-1 text-xs font-medium text-success whitespace-normal break-words max-w-full"
+                          >
                             {s}
                           </span>
                         ))}
@@ -167,7 +170,10 @@ function CareerRoadmapPage() {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {(roadmap.skillGaps || []).map((s) => (
-                          <span key={s} className="badge badge-warning badge-outline">
+                          <span
+                            key={s}
+                            className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-3 py-1 text-xs font-medium text-warning whitespace-normal break-words max-w-full"
+                          >
                             {s}
                           </span>
                         ))}
