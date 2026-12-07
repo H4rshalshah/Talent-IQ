@@ -6,8 +6,28 @@ import { generateStarterCode, generateExpectedOutput } from "./codegen.service.j
  * Upsert the curated problem bank. Idempotent — runs on every boot and
  * regenerates starter code so bank updates propagate.
  */
+/**
+ * The first version of the text index included `tags`, an array field. MongoDB
+ * rejects every document whose array field participates in a text index, so
+ * Codeforces syncs failed on insert. Creating the corrected index is not
+ * enough — the old one has to be dropped or it keeps rejecting writes.
+ */
+async function dropLegacyTextIndex() {
+  const legacyName = "title_text_description_text_tags_1";
+  try {
+    const indexes = await Problem.collection.indexes();
+    if (!indexes.some((index) => index.name === legacyName)) return;
+    await Problem.collection.dropIndex(legacyName);
+    console.log("✅ Dropped legacy problem text index (it included the tags array)");
+  } catch (error) {
+    console.warn("⚠️ Could not drop legacy problem text index:", error.message);
+  }
+}
+
 export async function seedProblemBank() {
   try {
+    await dropLegacyTextIndex();
+
     // backfill: any problem without a source is in-house
     await Problem.updateMany({ source: { $exists: false } }, { $set: { source: "custom" } });
 

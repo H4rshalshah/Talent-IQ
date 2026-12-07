@@ -73,7 +73,11 @@ const problemSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-problemSchema.index({ title: "text", description: "text", tags: 1 });
+// `tags` must stay out of the text index: it is an array, and MongoDB refuses
+// to index documents whose array field takes part in a text index
+// ("Field 'tags' of text index contains an array in document"), which made
+// every Codeforces insert fail. Tags keep their own regular index above.
+problemSchema.index({ title: "text", description: "text" });
 // combined filter index for the question-bank API
 problemSchema.index({ source: 1, difficulty: 1, rating: 1 });
 problemSchema.index({ title: 1, source: 1 });

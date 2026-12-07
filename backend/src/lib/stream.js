@@ -9,8 +9,18 @@ if (!apiKey || !apiSecret) {
   console.error("STREAM_API_KEY or STREAM_API_SECRET is missing");
 }
 
-export const chatClient = StreamChat.getInstance(apiKey, apiSecret); // will be used chat features
-export const streamClient = new StreamClient(apiKey, apiSecret); // will be used for video calls
+// Both SDKs default to a 3s request timeout, which is too tight in practice:
+// creating a video call regularly takes ~3s on its own, so interview rooms
+// failed with "The request was aborted due to the 3000ms timeout" even though
+// the credentials were valid. Give writes enough room to finish.
+const STREAM_TIMEOUT_MS = 20_000;
+
+export const chatClient = StreamChat.getInstance(apiKey, apiSecret, {
+  timeout: STREAM_TIMEOUT_MS, // will be used chat features
+});
+export const streamClient = new StreamClient(apiKey, apiSecret, {
+  timeout: STREAM_TIMEOUT_MS, // will be used for video calls
+});
 
 export const upsertStreamUser = async (userData) => {
   try {
